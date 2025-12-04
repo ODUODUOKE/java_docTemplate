@@ -45,106 +45,112 @@ public class PoiWordTools {
         Start,
     }
 
-    private static void replaceParagraph(XWPFDocument doc, WordParams params)
-            throws IOException, InvalidFormatException {
-        for (XWPFParagraph paragraph : doc.getParagraphs()) {
-            val runs = paragraph.getRuns();
 
-            val prevText = new StringBuilder();
-            XWPFRun replaceRun = null;
-            int replaceIndex = 0;
-            ReplaceType replaceType = ReplaceType.NotFound;
-            val key = new StringBuilder();
+    // com/example/demo/util/PoiWordTools.java
+private static void replaceParagraph(XWPFDocument doc, WordParams params)
+        throws IOException, InvalidFormatException {
+    for (XWPFParagraph paragraph : doc.getParagraphs()) {
+        val runs = paragraph.getRuns();
 
-            for (int index = 0; index < runs.size(); index++) {
-                val run = runs.get(index);
-                // run.getCTR().sizeOfTArray();
-                val text = run.getText(0);
-                if (text == null || text.isEmpty()) {
-                    continue;
-                }
-                switch (replaceType) {
-                    case NotFound:
-                        replaceIndex = text.indexOf('$');
-                        if (replaceIndex < 0) {
-                            continue;
-                        }
-                        replaceRun = run;
-                        prevText.append(text, 0, replaceIndex);
-                        replaceIndex++;
-                        replaceType = ReplaceType.$;
-                    case $:
-                        if (replaceIndex == text.length()) {
-                            replaceIndex = 0;
-                            continue;
-                        }
-                        if (text.charAt(replaceIndex) != '{') {
-                            replaceRun = null;
-                            prevText.setLength(0);
-                            replaceType = ReplaceType.NotFound;
-                            continue;
-                        }
-                        replaceIndex++;
-                        replaceType = ReplaceType.Start;
-                    case Start:
-                        if (replaceIndex == text.length()) {
-                            if (replaceRun != run) {
-                                paragraph.removeRun(index);
-                                index--;
-                            }
-                            replaceIndex = 0;
-                            continue;
-                        }
-                        var replaceEnd = text.indexOf('}', replaceIndex);
-                        if (replaceEnd < 0) {
-                            key.append(text, replaceIndex, text.length());
-                            if (replaceRun != run) {
-                                paragraph.removeRun(index);
-                                index--;
-                            }
-                            continue;
-                        }
-                        key.append(text, replaceIndex, replaceEnd);
-                        val value = params.getParam(key.toString());
-                        if (value == null) {
-                            prevText.append("${");
-                            prevText.append(key);
-                            prevText.append("}");
-                            replaceRun.setText(prevText.toString(), 0);
-                        } else if (value instanceof WordParam.Text msg) {
-                            prevText.append(msg.getMsg());
-                            replaceRun.setText(prevText.toString(), 0);
-                        } else if (value instanceof WordParam.Image image) {
-                            replaceRun.setText(prevText.toString(), 0);
-                            key.append(".jpg");
-                            replaceRun.addPicture(
-                                    image.getInputStream(),
-                                    Document.PICTURE_TYPE_JPEG,
-                                    key.toString(),
-                                    image.getWidth(),
-                                    image.getHeight()
-                            );
-                        }
+        val prevText = new StringBuilder();
+        XWPFRun replaceRun = null;
+        int replaceIndex = 0;
+        ReplaceType replaceType = ReplaceType.NotFound;
+        val key = new StringBuilder();
+
+        for (int index = 0; index < runs.size(); index++) {
+            val run = runs.get(index);
+            // run.getCTR().sizeOfTArray();
+            val text = run.getText(0);
+            if (text == null || text.isEmpty()) {
+                continue;
+            }
+            switch (replaceType) {
+                case NotFound:
+                    replaceIndex = text.indexOf('$');
+                    if (replaceIndex < 0) {
+                        continue;
+                    }
+                    replaceRun = run;
+                    prevText.append(text, 0, replaceIndex);
+                    replaceIndex++;
+                    replaceType = ReplaceType.$;
+                case $:
+                    if (replaceIndex == text.length()) {
+                        replaceIndex = 0;
+                        continue;
+                    }
+                    if (text.charAt(replaceIndex) != '{') {
+                        replaceRun = null;
                         prevText.setLength(0);
-                        key.setLength(0);
-                        replaceEnd++;
-                        if (replaceEnd < text.length()) {
-                            run.setText(text.substring(replaceEnd), 0);
-                            index--;
-                        } else if (replaceRun != run) {
+                        replaceType = ReplaceType.NotFound;
+                        continue;
+                    }
+                    replaceIndex++;
+                    replaceType = ReplaceType.Start;
+                case Start:
+                    if (replaceIndex == text.length()) {
+                        if (replaceRun != run) {
                             paragraph.removeRun(index);
                             index--;
                         }
-                        replaceRun = null;
-                        replaceType = ReplaceType.NotFound;
-                }
+                        replaceIndex = 0;
+                        continue;
+                    }
+                    int replaceEnd = text.indexOf('}', replaceIndex);
+                    if (replaceEnd < 0) {
+                        key.append(text, replaceIndex, text.length());
+                        if (replaceRun != run) {
+                            paragraph.removeRun(index);
+                            index--;
+                        }
+                        continue;
+                    }
+                    key.append(text, replaceIndex, replaceEnd);
+                    val value = params.getParam(key.toString());
+                    if (value == null) {
+                        prevText.append("${");
+                        prevText.append(key);
+                        prevText.append("}");
+                        replaceRun.setText(prevText.toString(), 0);
+                    } else if (value instanceof WordParam.Text) {
+                        WordParam.Text msg = (WordParam.Text) value;
+                        prevText.append(msg.getMsg());
+                        replaceRun.setText(prevText.toString(), 0);
+                    } else if (value instanceof WordParam.Image) {
+                        WordParam.Image image = (WordParam.Image) value;
+                        replaceRun.setText(prevText.toString(), 0);
+                        key.append(".jpg");
+                        replaceRun.addPicture(
+                                image.getInputStream(),
+                                Document.PICTURE_TYPE_JPEG,
+                                key.toString(),
+                                image.getWidth(),
+                                image.getHeight()
+                        );
+                    }
+                    prevText.setLength(0);
+                    key.setLength(0);
+                    replaceEnd++;
+                    if (replaceEnd < text.length()) {
+                        run.setText(text.substring(replaceEnd), 0);
+                        index--;
+                    } else if (replaceRun != run) {
+                        paragraph.removeRun(index);
+                        index--;
+                    }
+                    replaceRun = null;
+                    replaceType = ReplaceType.NotFound;
             }
         }
     }
+}
+
 
     private static void replaceChart(XWPFDocument doc, WordParams params) {
         for (POIXMLDocumentPart poixmlDocumentPart : doc.getRelations()) {
-            if (poixmlDocumentPart instanceof XWPFChart chart) {
+            if (poixmlDocumentPart instanceof XWPFChart) {
+                XWPFChart chart = (XWPFChart) poixmlDocumentPart;
                 String key = PoiWordTools.getBarTitle(chart);
                 val chartTable = params.getChart(key);
                 if (chartTable != null) {

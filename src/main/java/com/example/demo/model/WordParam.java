@@ -8,7 +8,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.*;
 
-public sealed interface WordParam {
+public interface WordParam {
 
     static WordParam text(Object msg) {
         return new Text(String.valueOf(msg));
@@ -28,13 +28,13 @@ public sealed interface WordParam {
 
     @Getter
     @AllArgsConstructor
-    final class Text implements WordParam {
+    class Text implements WordParam {
         private final String msg;
     }
 
     @Getter
     @AllArgsConstructor
-    final class Image implements WordParam {
+    class Image implements WordParam {
         private final InputStream inputStream;
         private final int width;
         private final int height;
@@ -51,5 +51,5 @@ public sealed interface WordParam {
             return new ByteArrayInputStream(os.toByteArray());
         }
     }
-
 }
+
